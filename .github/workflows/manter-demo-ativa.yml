@@ -1,0 +1,28 @@
+# Verifica a demo pública a cada 6h: chama /api/health, que acorda o servidor
+# do Render (plano free dorme sem tráfego) e faz um SELECT 1 no banco.
+# Se o banco não responder, a execução falha e o GitHub avisa por e-mail.
+name: Manter demo ativa
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acordar servidor e consultar o banco
+        run: |
+          URL="https://planejador-equipes.onrender.com/api/health"
+          for i in 1 2 3 4 5 6; do
+            RESP=$(curl -s -m 60 "$URL" || true)
+            echo "tentativa $i: $RESP"
+            case "$RESP" in
+              *'"banco":"ok"'*) echo "Demo e banco ativos."; exit 0 ;;
+            esac
+            sleep 30
+          done
+          echo "::error::Banco da demo não respondeu. Verifique o cluster no TiDB Cloud e as variáveis no Render."
+          exit 1

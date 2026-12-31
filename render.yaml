@@ -1,0 +1,33 @@
+# Demo pública no Render (plano free): um único serviço serve a API e o
+# frontend compilado. O banco é um MySQL externo com TLS: TiDB Cloud Starter
+# (gratuito, compatível com MySQL, acorda sozinho na primeira consulta).
+# Crie pelo painel: New → Blueprint → este repositório. O Render pede os
+# valores marcados com sync: false (cole direto lá, nunca no repositório).
+services:
+  - type: web
+    name: planejador-equipes
+    runtime: node
+    plan: free
+    region: oregon   # perto do banco (TiDB Cloud em AWS us-west-2, Oregon)
+    buildCommand: >-
+      cd frontend && npm ci --include=dev && npm run build &&
+      cd ../backend && npm ci --include=dev
+    startCommand: cd backend && npm run migrate && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "true"
+      - key: VITE_DEMO
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      # TiDB Cloud usa certificado público: TLS validado pelas CAs do sistema.
+      # (Para um provedor com CA própria, como o Aiven, use DATABASE_SSL_CA.)
+      - key: DATABASE_SSL
+        value: "true"
